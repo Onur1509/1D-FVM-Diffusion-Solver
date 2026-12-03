@@ -30,11 +30,11 @@ void DiffusionSolver1D::set_boundary_conditions(double left_bc, double right_bc)
 void DiffusionSolver1D::step() {
     std::vector<double> fluxes(num_cells_ + 1, 0.0);
 
-    fluxes[0] = -alpha_ * (u_[0] - left_bc_) / (0.5 * dx_);
+    fluxes[0] = -alpha_ * (u_[0] - left_bc_) / (dx_);
     for (std::size_t i = 1; i < num_cells_; ++i) {
         fluxes[i] = -alpha_ * (u_[i] - u_[i - 1]) / dx_;
     }
-    fluxes[num_cells_] = -alpha_ * (right_bc_ - u_[num_cells_ - 1]) / (0.5 * dx_);
+    fluxes[num_cells_] = -alpha_ * (right_bc_ - u_[num_cells_ - 1]) / (dx_);
 
     for (std::size_t i = 0; i < num_cells_; ++i) {
         u_new_[i] = u_[i] - (dt_ / dx_) * (fluxes[i + 1] - fluxes[i]);
