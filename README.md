@@ -41,7 +41,7 @@ Voraussetzungen: C++20-fähiger Compiler (z. B. GCC 11+, Clang 13+), CMake $\ge 
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build
-
+```
 
 ### 2. Tests ausführen (Catch2)
 ctest --test-dir build --output-on-failure
@@ -63,4 +63,3 @@ KI-Unterstützung: Claude und ChatGPT wurden als Sparringspartner für die Konze
 ## Grenzen des Solvers
 Beschränkt auf 1D-Probleme und homogene Dirichlet-Randbedingungen.
 Explizite Zeitintegration erfordert bei feinen Gittern kleine Zeitschritte
-```
