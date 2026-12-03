@@ -44,22 +44,32 @@ cmake --build build
 ```
 
 ### 2. Tests ausführen (Catch2)
+```bash
 ctest --test-dir build --output-on-failure
+```
 
 ### 3. Solver ausführen (CSV-Export)
+```bash
 ./build/heat1d 40 0.1 0.5 solution.csv
+```
 
 ## Qualitätssicherung & CI-Pipeline
-Unit- & Konvergenztests: Implementiert mit Catch2 v3. Getestet werden Parametervalidierung, numerische Schranken (Maximumprinzip), absolute Fehlerschranken und die Konvergenzordnung.
-GitHub Actions: Bei jedem Push und Pull Request wird das Projekt unter Linux (ubuntu-latest) automatisch konfiguriert, gebaut und getestet.
-Mutationstests: Die Sensitivität der Tests wurde verifiziert, indem gezielt Fehler in die Randflussformulierung injiziert wurden. Fehlerhafte PRs werden von der CI zuverlässig abgewiesen.
+\begin{itemize}
+\item Unit- & Konvergenztests: Implementiert mit Catch2 v3. Getestet werden Parametervalidierung, numerische Schranken (Maximumprinzip), absolute Fehlerschranken und die Konvergenzordnung.
+\item GitHub Actions: Bei jedem Push und Pull Request wird das Projekt unter Linux (ubuntu-latest) automatisch konfiguriert, gebaut und getestet.
+\item Mutationstests: Die Sensitivität der Tests wurde verifiziert, indem gezielt Fehler in die Randflussformulierung injiziert wurden. \item Fehlerhafte PRs werden von der CI zuverlässig abgewiesen.
+\end{itemize}
 
 ## Werkzeuge & Transparenz
-C++20 / CMake: Entwicklung des Solvers und Build-Systems.
-Catch2 / CTest: Testframework für Unit- und Konvergenztests.
-GitHub Actions: CI-Automatisierung.
-KI-Unterstützung: Claude und ChatGPT wurden als Sparringspartner für die Konzeption der CI-Pipeline-YAML und die Strukturierung der Catch2-Testfälle herangezogen. Alle numerischen Herleitungen, Code-Implementierungen und Testläufe wurden manuell verifiziert.
+\begin{itemize}
+\item C++20 / CMake: Entwicklung des Solvers und Build-Systems.
+\item Catch2 / CTest: Testframework für Unit- und Konvergenztests.
+\item GitHub Actions: CI-Automatisierung.
+\item KI-Unterstützung: Claude und ChatGPT wurden als Sparringspartner für die Konzeption der CI-Pipeline-YAML und die Strukturierung der \item Catch2-Testfälle herangezogen. Alle numerischen Herleitungen, Code-Implementierungen und Testläufe wurden manuell verifiziert.
+\end{itemize}
 
 ## Grenzen des Solvers
-Beschränkt auf 1D-Probleme und homogene Dirichlet-Randbedingungen.
-Explizite Zeitintegration erfordert bei feinen Gittern kleine Zeitschritte
+\begin{itemize}
+\item Beschränkt auf 1D-Probleme und homogene Dirichlet-Randbedingungen.
+\item Explizite Zeitintegration erfordert bei feinen Gittern kleine Zeitschritte
+\end{itemize}
