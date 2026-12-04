@@ -1,7 +1,7 @@
 #pragma once
 
-#include <vector>
 #include <cstddef>
+#include <vector>
 
 struct Result {
     std::vector<double> x;
@@ -22,8 +22,8 @@ public:
     void set_boundary_conditions(double left_bc, double right_bc);
     void step();
 
-    const std::vector<double>& get_solution() const { return u_; }
-    double get_time() const { return time_; }
+    const std::vector<double>& get_solution() const noexcept { return u_; }
+    double get_time() const noexcept { return time_; }
 
 private:
     std::size_t num_cells_;

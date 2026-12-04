@@ -7,9 +7,34 @@ on:
     branches: [ main ]
 
 jobs:
-  build-and-test:
+  cpp-job:
+    name: C++ Build & Tests
     runs-on: ubuntu-latest
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v4
 
+    - name: Configure CMake
+      run: cmake -B build -S . -DCMAKE_BUILD_TYPE=Release
+
+    - name: Build Solver & Benchmarks
+      run: cmake --build build --config Release
+
+    - name: Run Catch2 Tests (CTest)
+      run: ctest --test-dir build --output-on-failure
+
+    - name: Upload Build Artifacts for Python Job
+      uses: actions/upload-artifact@v4
+      with:
+        name: cpp-binaries
+        path: |
+          build/heat1d
+          build/benchmark
+
+  python-job:
+    name: Python Matrix (${{ matrix.python-version }})
+    needs: cpp-job
+    runs-on: ubuntu-latest
     strategy:
       matrix:
         python-version: ["3.10", "3.11", "3.12"]
@@ -18,45 +43,34 @@ jobs:
     - name: Checkout Code
       uses: actions/checkout@v4
 
+    - name: Download C++ Binaries
+      uses: actions/download-artifact@v4
+      with:
+        name: cpp-binaries
+        path: build/
+
+    - name: Set Permissions on Binaries
+      run: chmod +x build/heat1d build/benchmark
+
     - name: Set up Python ${{ matrix.python-version }}
       uses: actions/setup-python@v5
       with:
         python-version: ${{ matrix.python-version }}
 
-    - name: Install Python Tooling & Package
+    - name: Install Python Package & Tooling
       run: |
-        python -m pip install --upgrade pip
         pip install ruff pytest numpy matplotlib
         pip install -e python/
 
     - name: Python Linting (Ruff)
       run: ruff check python/
 
-    - name: Configure CMake (C++ Solver mit OpenMP)
-      run: cmake -B build -S . -DCMAKE_BUILD_TYPE=Release
-
-    - name: Build C++ Solver & Benchmark
-      run: cmake --build build --config Release
-
-    - name: Run C++ Unit & Convergence Tests (Catch2)
-      run: ctest --test-dir build --output-on-failure
-
-    - name: Run Python Unit, Integration & Performance Tests (pytest)
+    - name: Run Pytest (Unit, Integration & Performance)
       run: pytest python/tests
 
-    - name: Run End-to-End Simulation & Generate Solution Plot
+    - name: Run Scaling Benchmark & Plot (only Python 3.12)
+      if: matrix.python-version == '3.12'
       run: |
         ./build/heat1d 40 0.1 0.5 solution.csv
         python -m heat_postprocess.cli solution.csv --plot solution_comparison.png
-
-    - name: Run OpenMP Scaling Benchmark & Generate Plot
-      run: python python/benchmark_scaling.py
-
-    - name: Upload Plots & Artifacts (only on Python 3.12)
-      if: matrix.python-version == '3.12'
-      uses: actions/upload-artifact@v4
-      with:
-        name: simulation-and-scaling-plots
-        path: |
-          solution_comparison.png
-          scaling_benchmark.png
+        python python/benchmark_scaling.py

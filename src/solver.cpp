@@ -1,15 +1,18 @@
 #include "solver.hpp"
 #include <cmath>
+#include <numbers>
 #include <stdexcept>
-
-#ifndef M_PI
-#define M_PI 3.14159265358979323846
-#endif
 
 DiffusionSolver1D::DiffusionSolver1D(std::size_t num_cells, double alpha, double dt, double dx)
     : num_cells_(num_cells), alpha_(alpha), dt_(dt), dx_(dx),
       u_(num_cells, 0.0), u_new_(num_cells, 0.0),
-      fluxes_(num_cells + 1, 0.0) { // Einmalig allokiert!
+      fluxes_(num_cells + 1, 0.0) {
+    if (num_cells < 2) {
+        throw std::invalid_argument("num_cells muss >= 2 sein.");
+    }
+    if (alpha <= 0.0 || dt <= 0.0 || dx <= 0.0) {
+        throw std::invalid_argument("Physikalische Parameter muessen strikt positiv sein.");
+    }
     if ((alpha_ * dt_) / (dx_ * dx_) > 0.5) {
         throw std::invalid_argument("Stabilitätskriterium verletzt: alpha * dt / dx^2 > 0.5");
     }
@@ -29,22 +32,21 @@ void DiffusionSolver1D::set_boundary_conditions(double left_bc, double right_bc)
 }
 
 void DiffusionSolver1D::step() {
-    // 1. Randfluss links
+    // 1. Randflüsse berechnen
     fluxes_[0] = -alpha_ * (u_[0] - left_bc_) / (0.5 * dx_);
+    fluxes_[num_cells_] = -alpha_ * (right_bc_ - u_[num_cells_ - 1]) / (0.5 * dx_);
 
-    // 2. Innere Flüsse (OpenMP parallelisiert)
-    #pragma omp parallel for schedule(static)
+    // 2. Innere Flüsse berechnen (parallel nur wenn N >= 1000)
+    #pragma omp parallel for schedule(static) if(num_cells_ >= 1000)
     for (std::size_t i = 1; i < num_cells_; ++i) {
         fluxes_[i] = -alpha_ * (u_[i] - u_[i - 1]) / dx_;
     }
 
-    // 3. Randfluss rechts
-    fluxes_[num_cells_] = -alpha_ * (right_bc_ - u_[num_cells_ - 1]) / (0.5 * dx_);
-
-    // 4. Zell-Update (OpenMP parallelisiert)
-    #pragma omp parallel for schedule(static)
+    // 3. Zellupdate
+    const double dtdx = dt_ / dx_;
+    #pragma omp parallel for schedule(static) if(num_cells_ >= 1000)
     for (std::size_t i = 0; i < num_cells_; ++i) {
-        u_new_[i] = u_[i] - (dt_ / dx_) * (fluxes_[i + 1] - fluxes_[i]);
+        u_new_[i] = u_[i] - dtdx * (fluxes_[i + 1] - fluxes_[i]);
     }
 
     u_.swap(u_new_);
@@ -67,10 +69,10 @@ Result solve(std::size_t n_cells, double alpha, double t_end, double cfl) {
     res.x.resize(n_cells);
     std::vector<double> u0(n_cells);
 
-    #pragma omp parallel for schedule(static)
+    #pragma omp parallel for schedule(static) if(n_cells >= 1000)
     for (std::size_t i = 0; i < n_cells; ++i) {
         res.x[i] = (static_cast<double>(i) + 0.5) * dx;
-        u0[i] = std::sin(M_PI * res.x[i]);
+        u0[i] = std::sin(std::numbers::pi * res.x[i]);
     }
 
     DiffusionSolver1D solver(n_cells, alpha, dt, dx);
@@ -89,14 +91,14 @@ Result solve(std::size_t n_cells, double alpha, double t_end, double cfl) {
 }
 
 double exact_solution(double x, double t, double alpha) {
-    return std::exp(-alpha * M_PI * M_PI * t) * std::sin(M_PI * x);
+    return std::exp(-alpha * std::numbers::pi * std::numbers::pi * t) * std::sin(std::numbers::pi * x);
 }
 
 double l2_error(const Result& res, double alpha) {
     double sum = 0.0;
     double dx = 1.0 / static_cast<double>(res.x.size());
 
-    #pragma omp parallel for reduction(+:sum) schedule(static)
+    #pragma omp parallel for reduction(+:sum) schedule(static) if(res.x.size() >= 1000)
     for (std::size_t i = 0; i < res.x.size(); ++i) {
         double exact = exact_solution(res.x[i], res.t_end, alpha);
         double diff = res.u[i] - exact;

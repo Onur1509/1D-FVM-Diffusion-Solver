@@ -1,6 +1,0 @@
-numpy>=1.22.0
-matplotlib>=3.5.0
-
-[dev]
-pytest>=7.0.0
-ruff>=0.3.0

@@ -10,6 +10,16 @@ TEST_CASE("Eingabepruefung", "[solver]") {
     REQUIRE_THROWS_AS(solve(40, 0.1, 0.5, 0.6), std::invalid_argument);
 }
 
+TEST_CASE("Klassen-Validierung & Stabilitaet", "[solver]") {
+    // Ungueltige Zellzahl
+    REQUIRE_THROWS_AS(DiffusionSolver1D(1, 0.1, 0.001, 0.1), std::invalid_argument);
+    // Stabilitätsverletzung: alpha * dt / dx^2 > 0.5 (hier 1.0 * 0.1 / 0.01 = 10 > 0.5)
+    REQUIRE_THROWS_AS(DiffusionSolver1D(10, 1.0, 0.1, 0.1), std::invalid_argument);
+    // Ungueltige Vektorgroesse
+    DiffusionSolver1D solver(10, 0.1, 0.001, 0.1);
+    REQUIRE_THROWS_AS(solver.set_initial_condition({1.0, 2.0}), std::invalid_argument);
+}
+
 TEST_CASE("Beschraenktheit der Loesung", "[solver]") {
     Result res = solve(40, 0.1, 0.5, 0.4);
     for (double val : res.u) {
