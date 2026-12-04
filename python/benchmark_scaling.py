@@ -4,7 +4,6 @@ import sys
 from pathlib import Path
 
 import matplotlib.pyplot as plt
-import numpy as np
 
 
 def run_benchmark(executable: Path, threads: int, n_cells: int, n_steps: int) -> tuple[float, float]:
@@ -12,7 +11,7 @@ def run_benchmark(executable: Path, threads: int, n_cells: int, n_steps: int) ->
     env["OMP_NUM_THREADS"] = str(threads)
     cmd = [str(executable), str(n_cells), str(n_steps)]
     res = subprocess.run(cmd, capture_output=True, text=True, check=True, env=env)
-    
+
     # Ausgabe parsen: threads,n_cells,n_steps,duration_ms,mcups
     parts = res.stdout.strip().split(",")
     duration_ms = float(parts[3])
