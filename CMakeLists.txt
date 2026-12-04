@@ -4,17 +4,20 @@ project(HeatSolver1D LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
+find_package(OpenMP REQUIRED)
+
 if(MSVC)
     add_compile_options(/W4)
 else()
-    add_compile_options(-Wall -Wextra -Wpedantic)
+    add_compile_options(-Wall -Wextra -Wpedantic -O3)
 endif()
 
-# 1. Solver-Bibliothek
+# 1. Solver-Bibliothek (mit OpenMP gelinkt)
 add_library(solver
     src/solver.cpp
 )
 target_include_directories(solver PUBLIC include)
+target_link_libraries(solver PUBLIC OpenMP::OpenMP_CXX)
 
 # 2. CLI-Hauptprogramm
 add_executable(heat1d
@@ -22,7 +25,13 @@ add_executable(heat1d
 )
 target_link_libraries(heat1d PRIVATE solver)
 
-# 3. Tests & Catch2
+# 3. Benchmark-Executable (Projekt 3)
+add_executable(benchmark
+    src/benchmark.cpp
+)
+target_link_libraries(benchmark PRIVATE solver)
+
+# 4. Tests & Catch2
 include(CTest)
 if(BUILD_TESTING)
     include(FetchContent)

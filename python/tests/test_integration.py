@@ -33,4 +33,4 @@ def test_cpp_python_end_to_end_pipeline(tmp_path):
 
     err = compute_l2_error(data["u_numerisch"], data["u_exakt"])
     # Für N=80 muss der Fehler sicher unter 1.0e-4 liegen
-    assert err < 1.0e-4
+    assert err < 1.0e-4 

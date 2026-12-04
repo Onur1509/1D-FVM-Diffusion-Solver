@@ -32,26 +32,31 @@ jobs:
     - name: Python Linting (Ruff)
       run: ruff check python/
 
-    - name: Configure CMake (C++ Solver)
+    - name: Configure CMake (C++ Solver mit OpenMP)
       run: cmake -B build -S . -DCMAKE_BUILD_TYPE=Release
 
-    - name: Build C++ Solver
+    - name: Build C++ Solver & Benchmark
       run: cmake --build build --config Release
 
-    - name: Run C++ Tests (Catch2 via CTest)
+    - name: Run C++ Unit & Convergence Tests (Catch2)
       run: ctest --test-dir build --output-on-failure
 
-    - name: Run Python & End-to-End Integration Tests (pytest)
+    - name: Run Python Unit, Integration & Performance Tests (pytest)
       run: pytest python/tests
 
-    - name: Run End-to-End Simulation & Generate Plot
+    - name: Run End-to-End Simulation & Generate Solution Plot
       run: |
         ./build/heat1d 40 0.1 0.5 solution.csv
         python -m heat_postprocess.cli solution.csv --plot solution_comparison.png
 
-    - name: Upload Plot Artifact (only on Python 3.12)
+    - name: Run OpenMP Scaling Benchmark & Generate Plot
+      run: python python/benchmark_scaling.py
+
+    - name: Upload Plots & Artifacts (only on Python 3.12)
       if: matrix.python-version == '3.12'
       uses: actions/upload-artifact@v4
       with:
-        name: simulation-plot
-        path: solution_comparison.png
+        name: simulation-and-scaling-plots
+        path: |
+          solution_comparison.png
+          scaling_benchmark.png

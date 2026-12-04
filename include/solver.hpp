@@ -37,4 +37,5 @@ private:
 
     std::vector<double> u_;
     std::vector<double> u_new_;
+    std::vector<double> fluxes_;
 };
