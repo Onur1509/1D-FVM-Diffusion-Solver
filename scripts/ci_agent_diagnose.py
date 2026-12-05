@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""
-CI Diagnostic Agent & Multi-Role Orchestrator
-Demonstriert die automatisierte Analyse fehlschlagender CI-Läufe (CTest / Pytest)
-und die Strukturierung von Reparatur-Prompts für Coding-Agenten.
+"""CI Diagnostic Tool & Agent Prompt Generator.
+
+Extrahiert Fehlerprotokolle aus CTest und Pytest und strukturiert
+präzise Reparatur-Prompts für Coding-Agenten (Human-in-the-Loop).
 """
 
 import subprocess
@@ -11,32 +11,33 @@ from pathlib import Path
 
 
 def run_command(cmd: list[str]) -> tuple[int, str]:
-    res = subprocess.run(cmd, capture_output=True, text=True)
+    res = subprocess.run(cmd, capture_output=True, text=True, check=False)
     return res.returncode, res.stdout + "\n" + res.stderr
 
 
-def diagnose_failures():
+def diagnose_failures() -> int:
     print("=" * 65)
-    print("🤖 CI Diagnostic & Agent Orchestrator gestartet")
+    print("CI Diagnostic Tool: CTest- und Pytest-Analyse")
     print("=" * 65)
 
     repo_root = Path(__file__).resolve().parent.parent
 
     # 1. CTest ausführen
     print("[1/2] Prüfe C++ Tests (CTest)...")
-    ctest_code, ctest_out = run_command(["ctest", "--test-dir", str(repo_root / "build"), "--output-on-failure"])
+    ctest_code, ctest_out = run_command(
+        ["ctest", "--test-dir", str(repo_root / "build"), "--output-on-failure"]
+    )
 
     # 2. Pytest ausführen
     print("[2/2] Prüfe Python Tests (Pytest)...")
     pytest_code, pytest_out = run_command(["pytest", str(repo_root / "python" / "tests")])
 
     if ctest_code == 0 and pytest_code == 0:
-        print("\n✅ Alle Tests grün! Kein Eingriff durch Coding-Agenten erforderlich.")
+        print("\nAlle Tests bestanden! Keine Fehlerdiagnose erforderlich.")
         return 0
 
-    print("\n❌ CI-Fehler detektiert! Starte Agent-Diagnose...\n")
+    print("\nFehler in Testsuite erkannt! Extrahiere Diagnose für Coding-Agent...\n")
 
-    # Fehleranalyse
     diagnosis = []
     if ctest_code != 0:
         diagnosis.append("--- CTest Fehlerauszug ---")
@@ -53,23 +54,23 @@ def diagnose_failures():
     error_summary = "\n".join(diagnosis)
     print(error_summary)
 
-    # Strukturierter Agent-Prompt (Orchestrierung)
     print("\n" + "=" * 65)
-    print("📋 Generierter Reparatur-Auftrag für den 'Numerical-Developer'-Agenten:")
+    print("Generierter Prompt für Coding-Agent (z. B. Claude Code / Copilot):")
     print("=" * 65)
     prompt = f"""
-[AGENT ROLE: NUMERICAL DEVELOPER]
-Kontext: CLAUDE.md
-Problem: Die CI-Pipeline ist mit folgendem Fehler fehlgeschlagen:
+[AGENT INSTRUCTION: NUMERICAL BUGFIX]
+Kontextdatei: CLAUDE.md
+Aufgetretene Fehler in der Testsuite:
 
 {error_summary}
 
-Aufgabe:
-1. Identifiziere die fehlerhafte Datei in 'src/' oder 'python/'.
-2. Beachte das mathematische Modell:
-   - Randabstand dx/2 in Finite-Volumen-Flüssen
-   - Stabilitätskriterium alpha * dt / dx^2 <= 0.5
-3. Führe die Reparatur durch und stelle sicher, dass 'ctest' und 'pytest' wieder grün sind.
+Anforderung:
+1. Analysiere die betroffene Datei in 'src/' oder 'python/'.
+2. Beachte die Invarianten aus CLAUDE.md:
+   - Randflächenabstand dx/2 bei Finite-Volumen-Flüssen
+   - Stabilitätsgrenze alpha * dt / dx^2 <= 0.5
+   - Zero-Allocation in der Zeitschleife
+3. Behebe den Fehler und verifiziere mit 'ctest' und 'pytest'.
 """
     print(prompt)
     print("=" * 65)

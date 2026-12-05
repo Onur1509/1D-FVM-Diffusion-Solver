@@ -1,39 +1,30 @@
-# KI-Coding-Agenten & Orchestrierungs-Workflow
+# Workflow für KI-Coding-Agenten (Human-in-the-Loop)
 
-In diesem Projekt werden KI-Coding-Agenten (wie Claude Code, GitHub Copilot im Agent Mode) nicht als reine Autovervollständigung genutzt, sondern systematisch im Software-Lifecycle orchestriert.
+In diesem Repository werden Coding-Agenten (z. B. Claude Code, GitHub Copilot Agent Mode) über strukturierte Kontextrichtlinien und ein halbautomatisches Diagnosewerkzeug eingebunden.
 
 ---
 
 ## 1. Kontextsteuerung über `CLAUDE.md`
 
-Damit autonome Agenten in einer wissenschaftlichen Codebasis zielgerichtet arbeiten können, müssen sie die Systemgrenzen kennen. Die `CLAUDE.md` definiert:
-* Verbindliche Build- und Testkommandos für C++ (CMake, CTest) und Python (Ruff, Pytest).
-* Numerische Invarianten (z. B. Zero-Allocation in Zeitschleifen, Randabstand $\Delta x / 2$, CFL-Stabilitätsgrenze).
-* Qualitätsstandards und Compiler-Flags (`-Wall -Wextra -Wpedantic`).
+Autonome und teilautonome Agenten benötigen klare Systemgrenzen. In `CLAUDE.md` sind verbindlich hinterlegt:
+* Build- und Testbefehle für C++ (CMake, CTest) und Python (Ruff, Pytest).
+* Numerische Invarianten (Zero-Allocation in der Zeitschleife, Randabstand $\Delta x / 2$, Stabilitätsgrenze).
+* Qualitätsstandards (Compiler-Flags `-Wall -Wextra -Wpedantic`).
 
 ---
 
-## 2. Multi-Rollen-Orchestrierung
+## 2. Strukturierte Rollentrennung
 
-Um Halluzinationen und Qualitätsverluste zu minimieren, wird der Entwicklungsprozess in drei getrennte Agenten-Persönlichkeiten aufgeteilt:
+Beim Entwurf und Refactoring wird zwischen drei Rollen unterschieden:
+1. **Entwickler-Rolle:** Implementierung numerischer Algorithmen und Performance-Tuning.
+2. **QA-Rolle:** Gezielte Erstellung von Rand- und Schrankentests (Catch2, Pytest) sowie Mutationstests.
+3. **Review-Rolle:** Analyse von Compiler-Warnungen, Linting (`ruff`) und Fehlereingrenzung.
 
-```text
-+-----------------------+     Code     +-----------------------+
-|  Numerical Developer  | ------------> |    QA Test Engineer   |
-| (C++ Solver, OpenMP)  |               | (Catch2, Pytest, EOC) |
-+-----------------------+               +-----------------------+
-            ^                                       |
-            |              Fix Prompt               v
-            +------------------------------ +-----------------------+
-                                            | CI & Code Reviewer    |
-                                            | (Diagnose, Linter)    |
-                                            +-----------------------+
-```
-1. Numerical Developer: Fokussiert auf Algorithmen, Speichereffizienz und Thread-Sicherheit.
-2. QA Test Engineer: Entwickelt gezielt Schranken- und Mutationstests, um Grenzfälle und numerische Instabilitäten aufzudecken.
-3. CI Reviewer: Überwacht Compiler-Warnungen, Ruff-Linting und analysiert im Fehlerfall Protokolle über scripts/ci_agent_diagnose.py
-## 3. Automatisierte CI-Fehlerbehebung
-Wenn CI-Pipelines rot schlagen (wie im nachgewiesenen Mutationstest bei verfälschtem Randabstand):
-1. Fängt das Skript scripts/ci_agent_diagnose.py die CTest- und Pytest-Logs ab.
-2. Der Fehler wird gegen die mathematische Formulierung in docs/herleitung.md und die Invarianten in CLAUDE.md gemappt.
-3. Ein strukturierter Reparatur-Auftrag wird an den Agenten übergeben, der den Code repariert und die CI verifiziert.
+---
+
+## 3. Fehlerdiagnose mit `scripts/ci_agent_diagnose.py`
+
+Scheitert ein Testlauf lokal oder in der CI:
+1. Extrahiert das Skript die relevanten Fehlerauszüge aus CTest und Pytest.
+2. Es generiert einen fokussierten Prompt unter Einbindung der Richtlinien aus `CLAUDE.md`.
+3. Der Entwickler übergibt den Prompt an den Coding-Agenten, reviewt die vorgeschlagene Änderung und verifiziert den Fix.

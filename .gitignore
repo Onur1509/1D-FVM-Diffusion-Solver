@@ -5,7 +5,11 @@ bin/
 *.a
 *.csv
 *.png
-*.txt
+
+# Sensible Dateien / Tokens
+*token*
+*toke*
+*.key
 
 # Python
 .venv/

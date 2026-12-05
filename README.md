@@ -5,7 +5,7 @@
 Ein modulares, zweisprachiges Simulations- und HPC-Projekt für die instationäre 1D-Wärmeleitungsgleichung (Diffusionsgleichung):
 1. **C++20 Solver (OpenMP):** Finite-Volumen-Verfahren (FVM) 2. Ordnung mit Zellmitten-Diskretisierung, Zero-Allocation Memory Tuning, Konditionierung (`if(N>=1000)`) und Catch2-Tests.
 2. **Python Postprocessing (`heat_postprocess`):** Datenvalidierung der Simulationsschnittstelle (17 Stellen Präzision), Fehleranalyse und automatisierte Plot-Erstellung.
-3. **Performance & Skalierung:** Strong-Scaling-Benchmark, Speedup-/Effizienzanalyse und Profiling-Dokumentation (`docs/profiling.md`).
+3. **Performance & Skalierung:** Strong-Scaling-Benchmark, Speedup-/Effizienzanalyse und Profiling-Dokumentation ([`docs/profiling.md`](docs/profiling.md)).
 4. **Continuous Integration (CI):** Automatisierte GitHub Actions Pipeline mit getrennten C++- und Python-Jobs (Matrix 3.10–3.12).
 
 ---
@@ -42,10 +42,10 @@ Die theoretische räumliche Konvergenzordnung von $2{,}0$ wird exakt reproduzier
 ## High-Performance-Computing & Profiling (OpenMP)
 
 ### 1. Memory-Tuning & Profiling
-Der Solver allokiert im Zeitschritt **0 Bytes dynamischen Speicher**. Details und `perf`-Messungen sind in [`docs/profiling.md`](docs/profiling.md) dokumentiert.
+Der Solver allokiert im Zeitschritt **0 Bytes dynamischen Speicher**. Details und Ursachenanalyse sind in [`docs/profiling.md`](docs/profiling.md) dokumentiert.
 
 ### 2. Strong-Scaling-Messung ($N = 200\,000$, 500 Zeitschritte)
-Gemessen auf x86_64 Multi-Core Architektur:
+Gemessen auf einer x86_64 Quad-Core / 8-Thread-Architektur:
 
 | Threads | Rechenzeit (ms) | Speedup $S(p)$ | Parallele Effizienz $E(p)$ | Durchsatz (MCUPS) |
 |:-------:|:---------------:|:--------------:|:--------------------------:|:-----------------:|
@@ -53,6 +53,18 @@ Gemessen auf x86_64 Multi-Core Architektur:
 | 2       | 162.0           | 1.70x          | 84.9%                      | 617.3             |
 | 4       | 181.2           | 1.52x          | 38.0%                      | 552.0             |
 | 8       | 716.6           | 0.38x          | 4.8%                       | 139.5             |
+
+**Analyse:**
+* Bis zu 2 Threads skaliert der Solver sehr effizient ($1{,}70\times$).
+* Ab 4 Threads limitiert die Hauptspeicherbandbreite (**Memory-Bandwidth-Bound**), da das 1D-Verfahren eine geringe Rechenintensität aufweist.
+* Bei 8 Threads führt die Kombination aus Hyperthreading-Ressourcenteilung und OpenMP-Synchronisationsbarrieren zu einem deutlichen Performance-Einbruch.
+
+---
+
+## Qualitätssicherung & CI/CD Pipeline
+
+* **Multi-Stage CI:** Getrennte GitHub Actions Jobs für C++ (Build & CTest) und Python (Ruff, Pytest, Matrix 3.10–3.12).
+* **Mutationstests:** Die Sensitivität der Tests gegenüber physikalischen Fehlern wurde verifiziert (falscher Randabstand $\Delta x$ statt $\Delta x/2$ führt zum Abbruch der Konvergenzordnung). Der abgewiesene Testlauf ist dokumentiert in [Pull Request #1](https://github.com/Onur1509/1D-FVM-Diffusion-Solver/pull/1).
 
 ---
 
@@ -64,7 +76,6 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build
 ctest --test-dir build --output-on-failure
 ```
-
 ### 2. Python Postprocessing & Pytest
 ```bash
 python3 -m venv .venv
@@ -72,10 +83,9 @@ source .venv/bin/activate
 pip install -e python/
 pip install pytest ruff
 
-ruff check python/
+ruff check python/ scripts/
 pytest python/tests
 ```
-
 ### 3. Simulation & Scaling Benchmark
 ```bash
 ./build/heat1d 40 0.1 0.5 solution.csv
@@ -84,8 +94,8 @@ python python/benchmark_scaling.py
 ```
 
 ## Werkzeuge & Transparenz
-- C++20 / OpenMP / Cmake: Numerischer Solver mit statistischer Allokation
-- Python 3 / NumPy / Matplotlib: Datenvalidierung mit 17 Dezimalstellen
-- Qualitätssicherung: Catch2 v3, Pytest, Ruff Linter, GitHub Actions CI
-- KI-Agenten& Orchestrierung: Systemanweisungen über CLAUDE.md, Copilot Instructions und Diagnose-Tool in scripts/ci_agent_diagnose.py (Dokumentation in docs/agent_workflow.md)
+- **C++20/OpenMP/CMake:** Numerischer Löser mit Zero-Allocation Tuning
+- **Python/NumPy/Matplotlib:** Datenvalidierung mit 17 signifikaten Dezimalstellen
+- **Qualitätssicherung:** Catch2 v3, Pytest, Ruff Linter, GitHub Actions CI
+- **KI-Agenten & Orchestrierung:** Kontextrichtlinien über CLAUDE.md, Copilot Instructions und Diagnose-Tool in scripts/ci_agent_diagnose.py (Dokumentation in docs/agent_workflow.md)
 
