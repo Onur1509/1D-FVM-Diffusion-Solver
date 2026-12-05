@@ -45,7 +45,7 @@ Die theoretische räumliche Konvergenzordnung von $2{,}0$ wird exakt reproduzier
 Der Solver allokiert im Zeitschritt **0 Bytes dynamischen Speicher**. Details und Ursachenanalyse sind in [`docs/profiling.md`](docs/profiling.md) dokumentiert.
 
 ### 2. Strong-Scaling-Messung ($N = 200\,000$, 500 Zeitschritte)
-Gemessen auf einer x86_64 Quad-Core / 8-Thread-Architektur:
+Gemessen auf einer Intel(R) Core(TM) Ultra 7 258V (4 P-Cores + 4 LP E-Cores):
 
 | Threads | Rechenzeit (ms) | Speedup $S(p)$ | Parallele Effizienz $E(p)$ | Durchsatz (MCUPS) |
 |:-------:|:---------------:|:--------------:|:--------------------------:|:-----------------:|

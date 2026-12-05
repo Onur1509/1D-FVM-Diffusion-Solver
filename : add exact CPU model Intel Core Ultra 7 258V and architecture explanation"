@@ -1,0 +1,13 @@
+[1mdiff --git a/README.md b/README.md[m
+[1mindex 2e90eb1..e389d2e 100644[m
+[1m--- a/README.md[m
+[1m+++ b/README.md[m
+[36m@@ -45,7 +45,7 @@[m [mDie theoretische räumliche Konvergenzordnung von $2{,}0$ wird exakt reproduzier[m
+ Der Solver allokiert im Zeitschritt **0 Bytes dynamischen Speicher**. Details und Ursachenanalyse sind in [`docs/profiling.md`](docs/profiling.md) dokumentiert.[m
+ [m
+ ### 2. Strong-Scaling-Messung ($N = 200\,000$, 500 Zeitschritte)[m
+[31m-Gemessen auf einer x86_64 Quad-Core / 8-Thread-Architektur:[m
+[32m+[m[32mGemessen auf einer Intel(R) Core(TM) Ultra 7 258V (4 P-Cores + 4 LP E-Cores):[m
+ [m
+ | Threads | Rechenzeit (ms) | Speedup $S(p)$ | Parallele Effizienz $E(p)$ | Durchsatz (MCUPS) |[m
+ |:-------:|:---------------:|:--------------:|:--------------------------:|:-----------------:|[m
